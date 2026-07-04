@@ -1,0 +1,354 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Cloud Storage — Test Dashboard</title>
+<style>
+  :root {
+    --bg: #0f1115;
+    --panel: #171a21;
+    --border: #2a2e38;
+    --accent: #4f8cff;
+    --text: #e6e8ec;
+    --muted: #8b93a3;
+    --ok: #35c76a;
+    --err: #ff5c5c;
+  }
+  * { box-sizing: border-box; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, Segoe UI, Roboto, sans-serif;
+    margin: 0;
+    padding: 24px;
+  }
+  h1 { font-size: 20px; margin: 0 0 4px 0; }
+  .sub { color: var(--muted); margin-bottom: 20px; font-size: 13px; }
+  .topbar {
+    display: flex; gap: 10px; align-items: center;
+    background: var(--panel); border: 1px solid var(--border);
+    border-radius: 10px; padding: 12px 16px; margin-bottom: 20px;
+    flex-wrap: wrap;
+  }
+  .topbar input { flex: 1; min-width: 200px; }
+  .status-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--muted); flex-shrink: 0; }
+  .status-dot.on { background: var(--ok); }
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+    gap: 16px;
+  }
+  .card {
+    background: var(--panel); border: 1px solid var(--border);
+    border-radius: 10px; padding: 16px;
+  }
+  .card h3 { margin: 0 0 10px 0; font-size: 15px; display: flex; align-items: center; gap: 8px; }
+  .method {
+    font-size: 10px; font-weight: 700; padding: 2px 6px; border-radius: 4px;
+    background: #2a2e38; color: var(--muted);
+  }
+  .method.get { color: #6fd3ff; }
+  .method.post { color: #35c76a; }
+  .method.delete { color: #ff5c5c; }
+  input, select {
+    width: 100%; padding: 8px 10px; margin: 4px 0 8px 0;
+    background: #0f1115; border: 1px solid var(--border); border-radius: 6px;
+    color: var(--text); font-size: 13px;
+  }
+  label { font-size: 12px; color: var(--muted); }
+  button {
+    background: var(--accent); color: white; border: none;
+    padding: 8px 14px; border-radius: 6px; cursor: pointer;
+    font-size: 13px; font-weight: 600; width: 100%; margin-top: 4px;
+  }
+  button:hover { opacity: 0.9; }
+  button:disabled { opacity: 0.5; cursor: not-allowed; }
+  pre {
+    background: #0a0b0e; border: 1px solid var(--border); border-radius: 6px;
+    padding: 8px; margin-top: 10px; font-size: 11px; max-height: 160px;
+    overflow: auto; white-space: pre-wrap; word-break: break-all;
+  }
+  .pre-ok { border-color: var(--ok); }
+  .pre-err { border-color: var(--err); }
+  .token-box { font-size: 11px; color: var(--muted); word-break: break-all; margin-top: 6px; }
+  .row2 { display: flex; gap: 8px; }
+  .row2 > div { flex: 1; }
+</style>
+</head>
+<body>
+
+<h1>☁️ Cloud Storage — Test Dashboard</h1>
+<div class="sub">One page to test every endpoint. No Postman, no tabs.</div>
+
+<div class="topbar">
+  <div class="status-dot" id="authDot"></div>
+  <span id="authLabel" style="font-size:13px;color:var(--muted)">Not logged in</span>
+  <input id="baseUrl" value="http://127.0.0.1:8000" placeholder="Base URL">
+</div>
+
+<div class="grid">
+
+  <!-- REGISTER -->
+  <div class="card">
+    <h3><span class="method post">POST</span> Register</h3>
+    <label>Username</label><input id="reg_username" value="venkat">
+    <label>Email</label><input id="reg_email" value="venkat@example.com">
+    <label>Password</label><input id="reg_password" type="password" value="test1234">
+    <button onclick="doRegister()">Register</button>
+    <pre id="out_register"></pre>
+  </div>
+
+  <!-- LOGIN -->
+  <div class="card">
+    <h3><span class="method post">POST</span> Login</h3>
+    <label>Username</label><input id="login_username" value="venkat">
+    <label>Password</label><input id="login_password" type="password" value="test1234">
+    <button onclick="doLogin()">Login</button>
+    <div class="token-box" id="tokenBox"></div>
+    <pre id="out_login"></pre>
+  </div>
+
+  <!-- PROFILE -->
+  <div class="card">
+    <h3><span class="method get">GET</span> Profile (who am I?)</h3>
+    <button onclick="doProfile()">Get Profile</button>
+    <pre id="out_profile"></pre>
+  </div>
+
+  <!-- FOLDERS -->
+  <div class="card">
+    <h3><span class="method post">POST</span> / <span class="method get">GET</span> Folders</h3>
+    <label>New folder name</label><input id="folder_name" value="My Documents">
+    <button onclick="createFolder()">Create Folder</button>
+    <button onclick="listFolders()" style="margin-top:6px;background:#2a2e38">List Folders</button>
+    <pre id="out_folders"></pre>
+  </div>
+
+  <!-- UPLOAD -->
+  <div class="card">
+    <h3><span class="method post">POST</span> Upload File</h3>
+    <label>Choose file</label><input id="upload_file" type="file">
+    <button onclick="doUpload()">Upload</button>
+    <pre id="out_upload"></pre>
+  </div>
+
+  <!-- FILE LIST -->
+  <div class="card">
+    <h3><span class="method get">GET</span> My Files</h3>
+    <button onclick="listFiles()">Refresh File List</button>
+    <pre id="out_files"></pre>
+  </div>
+
+  <!-- DOWNLOAD -->
+  <div class="card">
+    <h3><span class="method get">GET</span> Download File</h3>
+    <label>File ID</label><input id="download_id" value="1">
+    <button onclick="doDownload()">Download</button>
+    <pre id="out_download"></pre>
+  </div>
+
+  <!-- DELETE -->
+  <div class="card">
+    <h3><span class="method delete">DELETE</span> Delete File</h3>
+    <label>File ID</label><input id="delete_id" value="1">
+    <button onclick="doDeleteFile()" style="background:var(--err)">Delete (move to trash)</button>
+    <pre id="out_delete"></pre>
+  </div>
+
+  <!-- SHARE -->
+  <div class="card">
+    <h3><span class="method post">POST</span> Share File</h3>
+    <div class="row2">
+      <div><label>File ID</label><input id="share_file_id" value="1"></div>
+      <div><label>Share with User ID</label><input id="share_user_id" value="2"></div>
+    </div>
+    <label>Permission</label>
+    <select id="share_permission">
+      <option value="view">view</option>
+      <option value="edit">edit</option>
+    </select>
+    <button onclick="doShare()">Share</button>
+    <pre id="out_share"></pre>
+  </div>
+
+  <!-- SHARED WITH ME -->
+  <div class="card">
+    <h3><span class="method get">GET</span> Shared With Me</h3>
+    <button onclick="sharedWithMe()">Check</button>
+    <pre id="out_sharedwithme"></pre>
+  </div>
+
+  <!-- VERSIONS -->
+  <div class="card">
+    <h3><span class="method get">GET</span> File Versions</h3>
+    <label>File ID</label><input id="version_id" value="1">
+    <button onclick="doVersions()">Get Versions</button>
+    <pre id="out_versions"></pre>
+  </div>
+
+  <!-- TRASH -->
+  <div class="card">
+    <h3><span class="method get">GET</span> Trash List</h3>
+    <button onclick="listTrash()">Refresh Trash</button>
+    <pre id="out_trash"></pre>
+  </div>
+
+  <!-- RESTORE -->
+  <div class="card">
+    <h3><span class="method post">POST</span> Restore File</h3>
+    <label>File ID</label><input id="restore_id" value="1">
+    <button onclick="doRestore()">Restore</button>
+    <pre id="out_restore"></pre>
+  </div>
+
+</div>
+
+<script>
+let token = null;
+
+function base() { return document.getElementById('baseUrl').value.replace(/\/$/, ''); }
+function authHeaders(extra) {
+  const h = Object.assign({}, extra || {});
+  if (token) h['Authorization'] = 'Bearer ' + token;
+  return h;
+}
+function show(elId, data, isErr) {
+  const el = document.getElementById(elId);
+  el.textContent = typeof data === 'string' ? data : JSON.stringify(data, null, 2);
+  el.className = isErr ? 'pre-err' : 'pre-ok';
+}
+function setAuthState(on, label) {
+  document.getElementById('authDot').className = 'status-dot' + (on ? ' on' : '');
+  document.getElementById('authLabel').textContent = label;
+}
+
+async function req(path, opts, outEl) {
+  try {
+    const res = await fetch(base() + path, opts);
+    let data;
+    try { data = await res.json(); } catch (e) { data = { note: 'no JSON body (maybe a file download)' }; }
+    show(outEl, { status: res.status, body: data }, !res.ok);
+    return { res, data };
+  } catch (e) {
+    show(outEl, 'Request failed: ' + e.message + '\n\nCheck: is the Django server running? Is CORS enabled?', true);
+    return { res: null, data: null };
+  }
+}
+
+async function doRegister() {
+  await req('/api/auth/register/', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      username: document.getElementById('reg_username').value,
+      email: document.getElementById('reg_email').value,
+      password: document.getElementById('reg_password').value
+    })
+  }, 'out_register');
+}
+
+async function doLogin() {
+  const { data, res } = await req('/api/auth/login/', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      username: document.getElementById('login_username').value,
+      password: document.getElementById('login_password').value
+    })
+  }, 'out_login');
+  if (res && res.ok && data && data.access) {
+    token = data.access;
+    setAuthState(true, 'Logged in as ' + (data.user ? data.user.username : '?'));
+    document.getElementById('tokenBox').textContent = 'Token saved ✓ (' + token.slice(0, 24) + '...)';
+  }
+}
+
+async function doProfile() {
+  await req('/api/auth/profile/', { headers: authHeaders() }, 'out_profile');
+}
+
+async function createFolder() {
+  await req('/api/storage/folders/', {
+    method: 'POST',
+    headers: authHeaders({ 'Content-Type': 'application/json' }),
+    body: JSON.stringify({ name: document.getElementById('folder_name').value })
+  }, 'out_folders');
+}
+async function listFolders() {
+  await req('/api/storage/folders/', { headers: authHeaders() }, 'out_folders');
+}
+
+async function doUpload() {
+  const fileInput = document.getElementById('upload_file');
+  if (!fileInput.files[0]) { show('out_upload', 'Pick a file first', true); return; }
+  const form = new FormData();
+  form.append('file', fileInput.files[0]);
+  await req('/api/storage/upload/', {
+    method: 'POST',
+    headers: authHeaders(),
+    body: form
+  }, 'out_upload');
+}
+
+async function listFiles() {
+  await req('/api/storage/files/', { headers: authHeaders() }, 'out_files');
+}
+
+async function doDownload() {
+  const id = document.getElementById('download_id').value;
+  try {
+    const res = await fetch(base() + '/api/storage/download/' + id + '/', { headers: authHeaders() });
+    if (!res.ok) { show('out_download', { status: res.status }, true); return; }
+    const blob = await res.blob();
+    const url = window.URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'downloaded_file_' + id;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    show('out_download', { status: res.status, note: 'Download triggered — check your Downloads folder' }, false);
+  } catch (e) {
+    show('out_download', 'Failed: ' + e.message, true);
+  }
+}
+
+async function doDeleteFile() {
+  const id = document.getElementById('delete_id').value;
+  await req('/api/storage/files/delete/?id=' + id, { method: 'DELETE', headers: authHeaders() }, 'out_delete');
+}
+
+async function doShare() {
+  await req('/api/storage/share/', {
+    method: 'POST',
+    headers: authHeaders({ 'Content-Type': 'application/json' }),
+    body: JSON.stringify({
+      file_id: parseInt(document.getElementById('share_file_id').value),
+      shared_with_id: parseInt(document.getElementById('share_user_id').value),
+      permission: document.getElementById('share_permission').value,
+      expiry: null
+    })
+  }, 'out_share');
+}
+
+async function sharedWithMe() {
+  await req('/api/storage/shared-with-me/', { headers: authHeaders() }, 'out_sharedwithme');
+}
+
+async function doVersions() {
+  const id = document.getElementById('version_id').value;
+  await req('/api/storage/versions/' + id + '/', { headers: authHeaders() }, 'out_versions');
+}
+
+async function listTrash() {
+  await req('/api/trash/', { headers: authHeaders() }, 'out_trash');
+}
+
+async function doRestore() {
+  const id = document.getElementById('restore_id').value;
+  await req('/api/trash/restore/?id=' + id, { method: 'POST', headers: authHeaders() }, 'out_restore');
+}
+</script>
+
+</body>
+</html>
