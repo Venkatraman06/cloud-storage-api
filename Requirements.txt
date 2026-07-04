@@ -1,0 +1,7 @@
+django>=4.2
+djangorestframework
+djangorestframework-simplejwt
+python-decouple
+psycopg2-binary
+celery
+redis
